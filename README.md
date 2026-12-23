@@ -125,8 +125,8 @@ Please also cite the source of the meshes you use, the
 
 ## License
 
-The dataset is provided for non-commercial research use only. The terms of the Vascular Model Repository and OReX
-apply to the meshes that come from them.
+This repository is released under the [Apache License 2.0](LICENSE). The meshes come from other sources, and the terms of
+the Vascular Model Repository and OReX apply to them. See [NOTICE](NOTICE).
 
 ## Contact
 

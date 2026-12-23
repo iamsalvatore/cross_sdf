@@ -40,7 +40,7 @@ keywords:
   - "computer vision"
   - "dataset"
   - "benchmarking"
-license: "Custom (Non-commercial research use only)"
+license: Apache-2.0
 version: "1.0.0"
 date-released: "2025-01-01"
 preferred-citation:
