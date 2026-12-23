@@ -8,8 +8,8 @@ Thomas Walker\*, Salvatore Esposito\*, Daniel Rebain, Amir Vaxman, Arno Onken, C
 (\*equal contribution)
 
 CrossSDF reconstructs a 3D shape from a set of 2D cross-sections, such as the outlines of blood vessels in the
-slices of a CT scan. It trains a neural network to represent the signed distance to the surface, and it recovers
-thin parts that earlier methods break or merge.
+slices of a CT scan. We train a neural network
+that gives the distance from any point to the surface. It recovers thin parts that earlier methods break or merge.
 
 This repository contains the **meshes of our evaluation** and the project page. The training code is not released.
 
@@ -17,14 +17,15 @@ This repository contains the **meshes of our evaluation** and the project page. 
 
 ![Cross-sections, adaptive sampling, hybrid encoding, SDF network, losses and the resulting distance field](assets/images/method.webp)
 
-**1. Adaptive sampling.** Points drawn uniformly on a slice rarely fall inside a thin vessel. We therefore sample
-the inside of every contour until it holds enough points, however small it is.
+**1. Adaptive sampling.** Few random points on a slice fall inside a thin vessel. We therefore sample the inside of
+each outline until it holds at least 50 points.
 
-**2. Hybrid encoding.** A hash grid captures fine detail, but it leaves creases at the borders of its cells. We
-combine it with random Fourier features, which keep the surface smooth between slices.
+**2. Hybrid encoding.** We store what the network learns on a 3D grid (a hash grid), which captures fine detail but
+leaves creases between the grid cells. We add smooth functions of the position (Fourier features) to remove them.
 
-**3. Symmetric difference loss.** The distance measured within a slice differs from the distance in 3D. We use the
-2D distances only on the contour and where the network confuses inside and outside, which avoids staircase artifacts.
+**3. Symmetric difference loss.** The distance to the outline within a slice is not the distance to the surface in 3D.
+We use the slice distances only on the outline and at points that the network puts on the wrong side of the surface.
+Using them everywhere creates steps between the slices.
 
 ## Dataset
 
@@ -79,16 +80,16 @@ heights = np.linspace(low, high, 77)[1:-1]  # 75 planes
 
 for height in heights:
     section = mesh.section(plane_origin=[0, 0, height], plane_normal=[0, 0, 1])
-    contours = section.discrete  # closed 3D polylines
+    contours = section.discrete  # outlines, one array of 3D points each
 ```
 
-The exact planes of the paper are not part of the dataset, so results on your own planes can differ slightly from
-the published ones.
+The dataset does not contain the planes used in the paper. Results on other planes can differ from the published ones.
 
 ## Results
 
-Chamfer distance to the ground truth ×100 for parallel cross-sections, where lower is better (Table 1 of the paper).
-The number of cross-sections is given in parentheses.
+The table gives the average distance between the reconstruction and the original mesh (Chamfer distance, multiplied by
+100) for parallel cross-sections. Lower is better, and the numbers in parentheses count the cross-sections. The values
+are from Table 1 of the paper.
 
 | Method | Alveolis (100) | Cerebral (75) | Coronaries (75) | Coro (75) | Heart (100) | Pulmonary (75) |
 |---|---|---|---|---|---|---|
@@ -98,12 +99,11 @@ The number of cross-sections is given in parentheses.
 | OReX | 3.6 | 12 | 10 | 0.48 | 4.6 | 12 |
 | Neural-IMLS | 13 | 14 | 19 | 9 | 19 | 15 |
 
-The paper also reports cross-sections at mixed angles, the thick structures, Hausdorff distances, the number of
-connected pieces, and real CT scans.
+The paper also covers cross-sections at mixed angles, the thick structures, other error measures and real CT scans.
 
 ## Limitations
 
-CrossSDF cannot recover a shape accurately from very few cross-sections. It is trained separately for every shape,
+CrossSDF needs enough cross-sections and fails when there are very few. The network is trained again for each shape,
 which took from 20 minutes to 5 hours on an NVIDIA RTX 4090.
 
 ## Citation

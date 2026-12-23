@@ -85,25 +85,26 @@
 
   <section id="method" class="broad">
     <h2>How it works</h2>
-    <p class="lead">A signed distance field (SDF) gives the distance from any point to the surface, with opposite signs
-      inside and outside. We train a neural network to represent the SDF of the whole shape from its cross-sections.
-      The surface is where the SDF is zero.</p>
+    <p class="lead">We train a neural network that gives, for any point, its distance to the surface and
+      whether it lies inside or outside the shape. This is called a signed distance field (SDF). The surface is where
+      the distance is zero.</p>
     <img src="assets/images/method.webp" width="1800" height="700" loading="lazy" alt="CrossSDF pipeline: cross-sections, adaptive sampling, hybrid encoding, SDF network, losses and the resulting 3D neural SDF">
     <ol class="steps">
       <li>
         <h3>Adaptive sampling</h3>
-        <p>Points drawn uniformly on a slice rarely fall inside a thin vessel. We therefore sample the inside of every
-          contour until it holds enough points, however small it is.</p>
+        <p>Few random points on a slice fall inside a thin vessel. We therefore sample the inside of
+          each outline until it holds at least 50 points.</p>
       </li>
       <li>
         <h3>Hybrid encoding</h3>
-        <p>A hash grid captures fine detail, but it leaves creases at the borders of its cells. We combine it with
-          random Fourier features, which keep the surface smooth between slices.</p>
+        <p>We store what the network learns on a 3D grid (a hash grid), which captures fine detail but
+          leaves creases between the grid cells. We add smooth functions of the position (Fourier features) to remove them.</p>
       </li>
       <li>
         <h3>Symmetric difference loss</h3>
-        <p>The distance measured within a slice differs from the distance in 3D. We use the 2D distances only on the
-          contour and where the network confuses inside and outside, which avoids staircase artifacts.</p>
+        <p>The distance to the outline within a slice is not the distance to the surface in 3D.
+          We use the slice distances only on the outline and at points that the network puts on the wrong side of the surface.
+          Using them everywhere creates steps between the slices.</p>
       </li>
     </ol>
   </section>
@@ -147,12 +148,12 @@
 
   <section id="results" class="broad">
     <h2>Results</h2>
-    <p class="lead">CrossSDF has the lowest Chamfer distance on all six thin structures, for parallel slices and for
-      slices at mixed angles. The table shows parallel slices.</p>
+    <p class="lead">CrossSDF is the most accurate of the five methods on all six thin structures, for parallel
+      slices and for slices at mixed angles. The table shows parallel slices.</p>
     <div class="table">
       <table>
-        <caption>Chamfer distance to the ground truth &times;100 (lower is better). The number of slices is given in
-          parentheses. Source: Table 1 of the paper.</caption>
+        <caption>Average distance between the reconstruction and the original mesh (Chamfer distance,
+          multiplied by 100). Lower is better. The numbers in parentheses count the slices. From Table 1 of the paper.</caption>
         <thead>
           <tr><th scope="col">Method</th><th scope="col">Alveolis (100)</th><th scope="col">Cerebral (75)</th><th scope="col">Coronaries (75)</th><th scope="col">Coro (75)</th><th scope="col">Heart (100)</th><th scope="col">Pulmonary (75)</th></tr>
         </thead>
@@ -170,8 +171,8 @@
       <figcaption>Heart vessels from parallel slices (top) and pulmonary arteries from slices at mixed angles (bottom).
         The input slices are drawn on the ground truth.</figcaption>
     </figure>
-    <p class="note">On held-out slices of four real CT scans, CrossSDF also has the highest overlap with the
-      annotations (2D IoU of 0.63 to 0.88, Table 3 of the paper).</p>
+    <p class="note">We also tested four real CT scans on slices that the network had not seen. CrossSDF matches the
+      annotated outlines best, with an overlap (IoU) of 0.63 to 0.88, where 1 is a perfect match.</p>
   </section>
 
   <section id="training" class="split">
@@ -208,8 +209,8 @@
 
   <section id="limitations">
     <h2>Limitations</h2>
-    <p>CrossSDF cannot recover a shape accurately from very few slices. It is also trained separately for every shape,
-      which is slower than a model that predicts the surface directly.</p>
+    <p>CrossSDF needs enough slices and fails when there are very few. The network is also trained again for each shape,
+      which takes time.</p>
   </section>
 
   <section id="citation">
