@@ -1,193 +1,134 @@
-# CrossSDF: 3D Reconstruction of Thin Structures from Cross-Sections
+# CrossSDF: 3D Reconstruction of Thin Structures From Cross-Sections
 
-[![License](https://img.shields.io/badge/License-Custom-blue.svg)](LICENSE)
-[![Paper](https://img.shields.io/badge/Paper-arXiv-red.svg)](https://www.arxiv.org/abs/2412.04120)
-[![CVPR 2025](https://img.shields.io/badge/CVPR-2025-green.svg)](https://cvpr.thecvf.com/)
-[![Website](https://img.shields.io/badge/Website-Results-brightgreen.svg)](https://iamsalvatore.github.io/cross_sdf/)
+![Pulmonary vessels reconstructed by CrossSDF and three other methods, next to the ground truth](assets/images/comparison.webp)
 
-![Dataset Preview](./assets/images/thin.png)
+[Project page](https://salvatoreesposito.com/cross_sdf/) · [Paper](https://arxiv.org/abs/2412.04120) · CVPR 2025
 
-**CrossSDF** is a novel method for 3D reconstruction of thin structures from cross-sectional data. This repository contains the **dataset** used for evaluation in our CVPR 2025 paper.
+Thomas Walker\*, Salvatore Esposito\*, Daniel Rebain, Amir Vaxman, Arno Onken, Changjian Li, Oisin Mac Aodha
+(\*equal contribution)
 
-## 🎬 Results & Demos
+CrossSDF reconstructs a 3D shape from a set of 2D cross-sections, such as the outlines of blood vessels in the
+slices of a CT scan. It trains a neural network to represent the signed distance to the surface, and it recovers
+thin parts that earlier methods break or merge.
 
-Visit our **[project website](https://iamsalvatore.github.io/cross_sdf/)** to see:
-- **Interactive video comparisons** of CrossSDF vs. other methods
-- **Method overview** and technical details
-- **Training progress visualization**
-- **Qualitative results** on medical structures
+This repository contains the **meshes of our evaluation** and the project page. The training code is not released.
 
-## 📋 Table of Contents
+## How it works
 
-- [Results & Demos](#-results--demos)
-- [Dataset Overview](#-dataset-overview)
-- [Data Format](#-data-format)
-- [Download and Usage](#-download-and-usage)
-- [Benchmarking](#-benchmarking)
-- [Citation](#-citation)
-- [License](#-license)
-- [Contact](#-contact)
+![Cross-sections, adaptive sampling, hybrid encoding, SDF network, losses and the resulting distance field](assets/images/method.webp)
 
-## 📊 Dataset Overview
+**1. Adaptive sampling.** Points drawn uniformly on a slice rarely fall inside a thin vessel. We therefore sample
+the inside of every contour until it holds enough points, however small it is.
 
-Our dataset consists of **18 high-quality 3D meshes** organized into two categories for comprehensive evaluation of 3D reconstruction methods on both thin and thick structures.
+**2. Hybrid encoding.** A hash grid captures fine detail, but it leaves creases at the borders of its cells. We
+combine it with random Fourier features, which keep the surface smooth between slices.
 
-### Thin Structures Dataset
+**3. Symmetric difference loss.** The distance measured within a slice differs from the distance in 3D. We use the
+2D distances only on the contour and where the network confuses inside and outside, which avoids staircase artifacts.
 
-The thin structures dataset contains **6 meshes** featuring complex tubular and branching geometries, ideal for evaluating reconstruction of fine anatomical networks:
+## Dataset
 
-| Mesh | Description | Source |
-|------|-------------|---------|
-| `heart.stl` | Complete cardiac mesh | [Vascular Model Repository](https://www.vascularmodel.org/) |
-| `pulmonary_vascular_tree.stl` | Full branching lung vasculature | VMR |
-| `pulmonary_arteries.stl` | Major pulmonary arterial segments | VMR |
-| `cerebral_arteries.stl` | Circle of Willis and cerebral vasculature | VMR |
-| `coronary_arteries_v1.stl` | Coronary artery topology (variant 1) | VMR |
-| `coronary_arteries_v2.stl` | Coronary artery topology (variant 2) | VMR |
+![The twelve meshes of the dataset](assets/images/dataset.jpg)
 
-### Thick Structures Dataset
+There are 12 meshes in two groups. The six thin structures are vessels from the
+[Vascular Model Repository](https://www.vascularmodel.org/), and the six thick structures were used by
+[OReX](https://arxiv.org/abs/2211.12886).
 
-The thick structures dataset includes **6 meshes** for evaluating generalizability beyond vascular structures:
+| File in `data/thin_structures/` | Name in the paper | Faces | Size |
+|---|---|---|---|
+| `pulmonary_vascular_tree.stl` | Alveolis | 2,012,700 | 101 MB |
+| `cerebral_arteries.stl` | Cerebral | 149,994 | 7 MB |
+| `coronary_arteries_v1.stl` | Coronaries | 256,354 | 13 MB |
+| `coronary_arteries_v2.stl` | Coro | 203,868 | 10 MB |
+| `heart.stl` | Heart | 319,362 | 16 MB |
+| `pulmonary_arteries.stl` | Pulmonary | 172,724 | 9 MB |
 
-| Mesh | Description | Source |
-|------|-------------|---------|
-| `armadillo.stl` | Armadillo model | [OReX Dataset](https://arxiv.org/abs/2211.12886) |
-| `brain.stl` | Brain surface mesh | OReX Dataset |
-| `eight.stl` | Figure-eight topology | OReX Dataset |
-| `hand.stl` | Human hand model | OReX Dataset |
-| `mammoth.stl` | Mammoth model | OReX Dataset |
-| `ok.stl` | OK hand gesture | OReX Dataset |
+| File in `data/thick_structures/` | Name in the paper | Faces | Size |
+|---|---|---|---|
+| `armadillo.stl` | Armadillo | 86,482 | 4 MB |
+| `brain.stl` | Brain | 385,004 | 19 MB |
+| `eight.stl` | Eight | 11,092 | 1 MB |
+| `hand.stl` | Hand | 25,000 | 1 MB |
+| `mammoth.stl` | Elephant | 26,738 | 1 MB |
+| `ok.stl` | not in the tables | 24,996 | 1 MB |
 
-### Additional Real-World Datasets
+The Balloon Dog of the paper is not included. All meshes are binary STL files, centred at the origin and scaled to
+fit into the cube from -1 to 1. [`data/DATA_FORMAT.md`](data/DATA_FORMAT.md) lists the measured properties of every
+mesh.
 
-For validation on real medical data, we also utilize:
-
-- **[IRCADb-01](https://www.ircad.fr/research/data-sets/)**: 20 contrast-enhanced abdominal CT scans with manual liver vascular segmentations
-- **[Medical Segmentation Decathlon](http://medicaldecathlon.com/)**: Task 08 with 443 portal-phase CT scans and hepatic vessel annotations
-
-## 🔧 Data Format
-
-All meshes are provided in **STL format** with the following specifications:
-
-- **Format**: Binary STL files
-- **Coordinate System**: All meshes are **normalized to the range [-1, 1]** in all three dimensions
-- **Units**: Dimensionless (normalized coordinates)
-- **Orientation**: Consistent across all models
-- **Quality**: High-resolution meshes suitable for research and benchmarking
-
-### File Structure
-
-```
-cross_sdf/
-├── data/
-│   ├── thin_structures/          # Thin/tubular geometries
-│   │   ├── heart.stl
-│   │   ├── pulmonary_vascular_tree.stl
-│   │   ├── pulmonary_arteries.stl
-│   │   ├── cerebral_arteries.stl
-│   │   ├── coronary_arteries_v1.stl
-│   │   └── coronary_arteries_v2.stl
-│   └── thick_structures/         # Thick/solid geometries
-│       ├── armadillo.stl
-│       ├── brain.stl
-│       ├── eight.stl
-│       ├── hand.stl
-│       ├── mammoth.stl
-│       └── ok.stl
-├── assets/
-│   ├── images/                   # Figures and visualizations
-│   └── videos/                   # Comparison videos
-├── README.md
-├── LICENSE
-└── CITATION.cff
-```
-
-## 📥 Download and Usage
-
-### Clone Repository
+### Download
 
 ```bash
-git clone https://github.com/iamsalvatore/cross_sdf.git
-cd cross_sdf
+git clone --depth 1 https://github.com/iamsalvatore/cross_sdf.git
 ```
 
-### Loading STL Files
+`--depth 1` skips the older versions of the files, which makes the download smaller.
 
-The meshes can be loaded using any standard 3D processing library:
+### Cut a mesh into cross-sections
 
-**Python (using trimesh):**
+The paper uses 75 to 100 cross-sections for each thin structure and 25 for each thick one. This example cuts a mesh
+with parallel planes (`pip install "trimesh[easy]"`):
+
 ```python
+import numpy as np
 import trimesh
 
-# Load a thin structure
-mesh = trimesh.load('data/thin_structures/heart.stl')
-print(f"Vertices: {len(mesh.vertices)}, Faces: {len(mesh.faces)}")
+mesh = trimesh.load("data/thin_structures/cerebral_arteries.stl")
+low, high = mesh.bounds[:, 2]
+heights = np.linspace(low, high, 77)[1:-1]  # 75 planes
+
+for height in heights:
+    section = mesh.section(plane_origin=[0, 0, height], plane_normal=[0, 0, 1])
+    contours = section.discrete  # closed 3D polylines
 ```
 
-**Python (using Open3D):**
-```python
-import open3d as o3d
+The exact planes of the paper are not part of the dataset, so results on your own planes can differ slightly from
+the published ones.
 
-# Load a thick structure
-mesh = o3d.io.read_triangle_mesh('data/thick_structures/armadillo.stl')
-mesh.compute_vertex_normals()
-o3d.visualization.draw_geometries([mesh])
-```
+## Results
 
-**MATLAB:**
-```matlab
-% Load mesh
-mesh = stlread('data/thin_structures/pulmonary_vascular_tree.stl');
-```
+Chamfer distance to the ground truth ×100 for parallel cross-sections, where lower is better (Table 1 of the paper).
+The number of cross-sections is given in parentheses.
 
-## 🏆 Benchmarking
+| Method | Alveolis (100) | Cerebral (75) | Coronaries (75) | Coro (75) | Heart (100) | Pulmonary (75) |
+|---|---|---|---|---|---|---|
+| **CrossSDF (ours)** | **0.35** | **0.24** | **0.28** | **0.21** | **0.38** | **0.24** |
+| Screened Poisson | 0.44 | 0.39 | 0.46 | 1.3 | 1.0 | 0.52 |
+| POCO | 4.1 | 0.36 | 1.1 | 1.1 | 2.7 | 2.4 |
+| OReX | 3.6 | 12 | 10 | 0.48 | 4.6 | 12 |
+| Neural-IMLS | 13 | 14 | 19 | 9 | 19 | 15 |
 
-This dataset is designed for evaluating 3D reconstruction methods, particularly those dealing with:
+The paper also reports cross-sections at mixed angles, the thick structures, Hausdorff distances, the number of
+connected pieces, and real CT scans.
 
-- **Cross-sectional reconstruction** from parallel or random planar cuts
-- **Thin structure preservation** in tubular and branching geometries
-- **Multi-scale geometry handling** from fine vessels to solid objects
-- **Robustness to noise** and incomplete data
+## Limitations
 
-### Evaluation Metrics
+CrossSDF cannot recover a shape accurately from very few cross-sections. It is trained separately for every shape,
+which took from 20 minutes to 5 hours on an NVIDIA RTX 4090.
 
-Common metrics for benchmarking include:
-- Chamfer Distance (CD)
-- Hausdorff Distance
-- Normal Consistency
-- Volume Preservation
-- Surface Quality Metrics
+## Citation
 
-## 📖 Citation
-
-If you use this dataset in your research, please cite our paper:
+If you use the dataset or build on the method, please cite our paper:
 
 ```bibtex
-@inproceedings{walker2025_crosssdf,
-    author = {Walker, Thomas and Esposito, Salvatore and Rebain, Daniel and Vaxman, Amir and Onken, Arno and Li, Changjian and Mac Aodha, Oisin},
-    title = {CrossSDF: 3D Reconstruction of Thin Structures from Cross-Sections},
-    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},
-    year = {2025},
+@inproceedings{walker2025crosssdf,
+  title     = {{CrossSDF}: 3D Reconstruction of Thin Structures From Cross-Sections},
+  author    = {Walker, Thomas and Esposito, Salvatore and Rebain, Daniel and Vaxman, Amir
+               and Onken, Arno and Li, Changjian and Mac Aodha, Oisin},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2025}
 }
 ```
 
-## 📄 License
+Please also cite the source of the meshes you use, the
+[Vascular Model Repository](https://www.vascularmodel.org/) or [OReX](https://arxiv.org/abs/2211.12886).
 
-This dataset is released under a custom license for **non-commercial research use only**. See [LICENSE](LICENSE) for full details.
+## License
 
-## 📧 Contact
+The dataset is provided for non-commercial research use only. The terms of the Vascular Model Repository and OReX
+apply to the meshes that come from them.
 
-For questions about the dataset or paper, please contact:
+## Contact
 
-- **Salvatore Esposito** - [salvatore.esp95@gmail.com](mailto:salvatore.esp95@gmail.com)
-- **Thomas Walker** - [thomas.walker@ed.ac.uk](mailto:thomas.walker@ed.ac.uk)
-
-## 🙏 Acknowledgments
-
-We thank the creators of the [Vascular Model Repository](https://www.vascularmodel.org/) and the [OReX Dataset](https://arxiv.org/abs/2211.12886) for making their high-quality 3D models publicly available.
-
----
-
-<p align="center">
-  <img src="./assets/images/method_overview.png" alt="Method Overview" width="600">
-</p>
+Salvatore Esposito ([salvatore.esp95@gmail.com](mailto:salvatore.esp95@gmail.com)) and Thomas Walker
+([thomas.walker@ed.ac.uk](mailto:thomas.walker@ed.ac.uk))

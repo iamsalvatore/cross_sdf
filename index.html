@@ -2,479 +2,242 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Everything loads from this origin. -->
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; font-src https://cdnjs.cloudflare.com; img-src 'self' data:; media-src 'self'; connect-src 'none'; form-action 'none'; frame-ancestors 'none'; frame-src 'none'; child-src 'none'; worker-src 'none'; manifest-src 'none'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests"/>
-  <meta http-equiv="Permissions-Policy"
-        content="accelerometer=(), autoplay=(self), camera=(), display-capture=(), encrypted-media=(), fullscreen=(self), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), sync-xhr=(), usb=(), web-share=(), xr-spatial-tracking=()"/>
-  <meta name="referrer" content="strict-origin-when-cross-origin"/>
-  <title>CrossSDF: 3D Reconstruction of Thin Structures from Cross-Sections</title>
-  <!-- Bulma CSS -->
-  <link rel="stylesheet"
-        href="https://cdnjs.cloudflare.com/ajax/libs/bulma/0.9.4/css/bulma.min.css"
-        integrity="sha384-HmYpsz2Aa9Gh3JlkCoh8kUJ2mUKJKTnkyC2Lzt8aLzpPOpnDe8KpFE2xNiBpMDou"
-        crossorigin="anonymous"
-        referrerpolicy="no-referrer">
-  <!-- Font Awesome for icons (including GitHub icon) -->
-  <link rel="stylesheet"
-        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
-        integrity="sha384-3B6NwesSXE7YJlcLI9RpRqGf2p/EgVH8BgoKTaUrmKNDkHPStTQ3EyoYjCGXaOTS"
-        crossorigin="anonymous"
-        referrerpolicy="no-referrer">
+        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; form-action 'none'; base-uri 'none'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>CrossSDF: 3D Reconstruction of Thin Structures From Cross-Sections</title>
+  <meta name="description" content="CrossSDF reconstructs 3D shapes with thin parts, such as blood vessels, from a set of 2D cross-sections. CVPR 2025.">
+  <link rel="canonical" href="https://salvatoreesposito.com/cross_sdf/">
 
-  <style>
-    /* Keep the Bulma container wider if you need more room */
-    .container.is-max-desktop {
-      max-width: 1440px;
-    }
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="CrossSDF: 3D Reconstruction of Thin Structures From Cross-Sections">
+  <meta property="og:description" content="Reconstructing blood vessels and other thin shapes from 2D cross-sections. CVPR 2025.">
+  <meta property="og:url" content="https://salvatoreesposito.com/cross_sdf/">
+  <meta property="og:image" content="https://salvatoreesposito.com/cross_sdf/assets/images/preview.jpg">
+  <meta name="twitter:card" content="summary_large_image">
 
-    /* Only enlarge images up to 90% container width */
-    img {
-      display: block;
-      margin: 2rem auto;
-      max-width: 90%;
-      height: auto;
-      object-fit: contain;
-    }
+  <meta name="citation_title" content="CrossSDF: 3D Reconstruction of Thin Structures From Cross-Sections">
+  <meta name="citation_author" content="Walker, Thomas">
+  <meta name="citation_author" content="Esposito, Salvatore">
+  <meta name="citation_author" content="Rebain, Daniel">
+  <meta name="citation_author" content="Vaxman, Amir">
+  <meta name="citation_author" content="Onken, Arno">
+  <meta name="citation_author" content="Li, Changjian">
+  <meta name="citation_author" content="Mac Aodha, Oisin">
+  <meta name="citation_publication_date" content="2025">
+  <meta name="citation_conference_title" content="IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)">
+  <meta name="citation_arxiv_id" content="2412.04120">
 
-    /* Set videos to have a reasonable max-width and height */
-    video {
-      margin: 2rem auto;
-      display: block;
-      width: 100%;
-      max-width: 800px;
-      height: auto;
-      max-height: 500px;
-      object-fit: contain;
-    }
-    
-    /* Other existing styles */
-    .publication-title {
-      font-size: 2.5rem;
-      margin-bottom: 2rem;
-    }
-    .publication-authors {
-      margin-bottom: 1rem;
-    }
-    .author-block {
-      margin-right: 1rem;
-    }
-    .author-block sup {
-      margin-left: 2px;
-      font-size: 0.65em;
-    }
-    .publication-links {
-      margin-top: 2rem;
-    }
-    .teaser-image {
-      margin: 2rem auto;
-    }
-    .button {
-      margin: 0.5rem;
-    }
-    .icon {
-      margin-right: 0.5rem;
-    }
-    .video-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 1rem;
-      margin: 2rem 0;
-    }
-    .section {
-      padding: 3rem 1.5rem;
-    }
-    .center {
-      display: block;
-      margin: 0 auto;
-    }
-
-    /* Video slider styles - FIXED FOR ASPECT RATIO AND SIZE */
-    .video-slider {
-      position: relative;
-      width: 100%;
-      max-width: 800px;
-      overflow: hidden;
-      margin: 2rem auto;
-    }
-    .video-container-wrapper {
-      display: flex;
-      margin-bottom: 3rem;
-      overflow: hidden;
-      transition: transform 0.3s ease;
-      width: 500%;
-    }
-    .video-container {
-      flex: 0 0 20%;
-      position: relative;
-    }
-    .video-container video {
-      position: relative;
-      width: 100%;
-      height: auto;
-      object-fit: contain;
-    }
-    .video-title-overlay {
-      position: absolute;
-      top: 1rem;
-      right: 1rem;
-      background-color: rgba(0, 0, 0, 0.7);
-      color: white;
-      padding: 0.5rem 1rem;
-      border-radius: 4px;
-      z-index: 20;
-      font-size: 0.9rem;
-      font-weight: 500;
-      max-width: 40%;
-      text-align: right;
-    }
-    .slider-controls {
-      position: absolute;
-      width: 100%;
-      display: flex;
-      justify-content: space-between;
-      top: 50%;
-      transform: translateY(-50%);
-      z-index: 10;
-    }
-    .slider-button {
-      background: rgba(0, 0, 0, 0.5);
-      color: white;
-      border: none;
-      padding: 1rem;
-      cursor: pointer;
-      border-radius: 50%;
-      width: 3rem;
-      height: 3rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin: 0 1rem;
-    }
-    .slider-button:hover {
-      background: rgba(0, 0, 0, 0.8);
-    }
-    .slider-dots {
-      display: flex;
-      justify-content: center;
-      margin-top: 1rem;
-    }
-    .dot {
-      width: 10px;
-      height: 10px;
-      background: #ccc;
-      border-radius: 50%;
-      margin: 0 5px;
-      cursor: pointer;
-    }
-    .dot.active {
-      background: #363636;
-    }
-    
-    /* Fix for the training video section */
-    .training-video {
-      width: 100%;
-      max-width: 600px;
-      height: auto;
-      max-height: 450px;
-      object-fit: contain;
-      margin: 0 auto;
-    }
-  </style>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/main.js" defer></script>
 </head>
-
 <body>
 
-<!-- Hero Section -->
-<section class="hero">
-  <div class="hero-body">
-    <div class="container is-max-desktop">
-      <div class="columns is-centered">
-        <div class="column has-text-centered">
-          <h1 class="title is-1 publication-title">
-            CrossSDF: 3D Reconstruction of Thin Structures from Cross-Sections
-          </h1>
+<header>
+  <p class="venue">CVPR 2025</p>
+  <h1>CrossSDF</h1>
+  <p class="subtitle">3D Reconstruction of Thin Structures From Cross-Sections</p>
+  <p class="authors">
+    <span>Thomas Walker<sup>1*</sup></span>
+    <span>Salvatore Esposito<sup>1*</sup></span>
+    <span>Daniel Rebain<sup>2</sup></span>
+    <span>Amir Vaxman<sup>1</sup></span>
+    <span>Arno Onken<sup>1</sup></span>
+    <span>Changjian Li<sup>1</sup></span>
+    <span>Oisin Mac Aodha<sup>1</sup></span>
+  </p>
+  <p class="affiliations">
+    <span><sup>1</sup>University of Edinburgh</span>
+    <span><sup>2</sup>University of British Columbia</span>
+    <span><sup>*</sup>Equal contribution</span>
+  </p>
+  <nav>
+    <a class="primary" href="https://arxiv.org/abs/2412.04120">Paper</a>
+    <a href="https://github.com/iamsalvatore/cross_sdf">Dataset</a>
+    <a href="#results">Results</a>
+    <a href="#citation">BibTeX</a>
+  </nav>
+</header>
 
-          <div class="is-size-5 publication-authors">
-            <span class="author-block">Thomas Walker<sup>*1</sup></span>
-            <span class="author-block">Salvatore Esposito<sup>*1</sup></span>
-            <span class="author-block">Daniel Rebain<sup>2</sup></span>
-            <span class="author-block">Amir Vaxman<sup>1</sup></span>
-            <span class="author-block">Arno Onken<sup>1</sup></span>
-            <span class="author-block">Changjian Li<sup>1</sup></span>
-            <span class="author-block">Oisin Mac Aodha<sup>1</sup></span>
-          </div>
+<main>
+  <figure class="wide">
+    <img src="assets/images/teaser.jpg" width="1800" height="730" alt="Pulmonary vessels: ground truth with the input cross-sections, the CrossSDF reconstruction, and close-ups of OReX, Poisson and POCO">
+    <figcaption>The input is a set of 2D cross-sections, drawn as black lines on the ground truth (left). CrossSDF
+      (middle) recovers the thin vessels, where earlier methods break them, merge them or add ridges
+      (right).</figcaption>
+  </figure>
 
-          <div class="is-size-5 publication-authors">
-            <span class="author-block"><sup>1</sup>University of Edinburgh</span>
-            <span class="author-block"><sup>2</sup>University of British Columbia</span>
-          </div>
+  <section id="abstract">
+    <h2>Abstract</h2>
+    <p>Reconstructing complex structures from planar cross-sections is a challenging problem, with wide-reaching
+      applications in medical imaging, manufacturing, and topography. Out-of-the-box point cloud reconstruction methods
+      can often fail due to the data sparsity between slicing planes, while current bespoke methods struggle to
+      reconstruct thin geometric structures and preserve topological continuity. This is important for medical
+      applications where thin vessel structures are present in CT and MRI scans. This paper introduces CrossSDF, a
+      novel approach for extracting a 3D signed distance field from 2D signed distances generated from planar contours.
+      Our approach makes the training of neural SDFs contour-aware by using losses designed for the case where geometry
+      is known within 2D slices. Our results demonstrate a significant improvement over existing methods, effectively
+      reconstructing thin structures and producing accurate 3D models without the interpolation artifacts or
+      over-smoothing of prior approaches.</p>
+  </section>
 
-          <div class="is-size-5 publication-authors">
-            <span class="author-block"><sup>*</sup>Equal Contribution</span>
-          </div>
+  <section id="method" class="broad">
+    <h2>How it works</h2>
+    <p class="lead">A signed distance field (SDF) gives the distance from any point to the surface, with opposite signs
+      inside and outside. We train a neural network to represent the SDF of the whole shape from its cross-sections.
+      The surface is where the SDF is zero.</p>
+    <img src="assets/images/method.webp" width="1800" height="700" loading="lazy" alt="CrossSDF pipeline: cross-sections, adaptive sampling, hybrid encoding, SDF network, losses and the resulting 3D neural SDF">
+    <ol class="steps">
+      <li>
+        <h3>Adaptive sampling</h3>
+        <p>Points drawn uniformly on a slice rarely fall inside a thin vessel. We therefore sample the inside of every
+          contour until it holds enough points, however small it is.</p>
+      </li>
+      <li>
+        <h3>Hybrid encoding</h3>
+        <p>A hash grid captures fine detail, but it leaves creases at the borders of its cells. We combine it with
+          random Fourier features, which keep the surface smooth between slices.</p>
+      </li>
+      <li>
+        <h3>Symmetric difference loss</h3>
+        <p>The distance measured within a slice differs from the distance in 3D. We use the 2D distances only on the
+          contour and where the network confuses inside and outside, which avoids staircase artifacts.</p>
+      </li>
+    </ol>
+  </section>
 
-          <div class="is-size-5 publication-venue">
-            In Computer Vision and Pattern Recognition 2025
-          </div>
-          <div class="teaser-image">
-            <img src="./assets/images/teaser.jpg" alt="CrossSDF Teaser">
-          </div>
-
-          <!-- Publication Links with new GitHub icon/link -->
-          <div class="publication-links">
-            <a href="https://www.arxiv.org/abs/2412.04120" class="button is-dark is-rounded">
-              <span class="icon">
-                <i class="fas fa-file-pdf"></i>
-              </span>
-              <span>Paper</span>
-            </a>
-            <a href="https://www.arxiv.org/abs/2412.04120" class="button is-dark is-rounded">
-              <span class="icon">
-                <i class="fas fa-file-alt"></i>
-              </span>
-              <span>arXiv</span>
-            </a>
-            <!-- New GitHub link -->
-            <a href="https://github.com/iamsalvatore/cross_sdf" class="button is-dark is-rounded">
-              <span class="icon">
-                <i class="fab fa-github"></i>
-              </span>
-              <span>GitHub</span>
-            </a>
-          </div>
-        </div>
-      </div>
+  <section id="comparison" class="broad">
+    <h2>Comparison</h2>
+    <p class="lead">Pulmonary vessels (<em>Alveolis</em> in the paper) reconstructed by CrossSDF and three other methods.</p>
+    <div class="videos" data-synchronised>
+      <figure>
+        <video autoplay muted loop playsinline preload="metadata" width="640" height="480" poster="assets/videos/comparison/ground_truth.jpg" aria-label="Rotating reconstruction: Ground truth">
+          <source src="assets/videos/comparison/ground_truth.mp4" type="video/mp4">
+        </video>
+        <figcaption>Ground truth</figcaption>
+      </figure>
+      <figure class="ours">
+        <video autoplay muted loop playsinline preload="metadata" width="640" height="480" poster="assets/videos/comparison/crosssdf.jpg" aria-label="Rotating reconstruction: CrossSDF (ours)">
+          <source src="assets/videos/comparison/crosssdf.mp4" type="video/mp4">
+        </video>
+        <figcaption>CrossSDF (ours)</figcaption>
+      </figure>
+      <figure>
+        <video autoplay muted loop playsinline preload="metadata" width="640" height="480" poster="assets/videos/comparison/orex.jpg" aria-label="Rotating reconstruction: OReX">
+          <source src="assets/videos/comparison/orex.mp4" type="video/mp4">
+        </video>
+        <figcaption>OReX</figcaption>
+      </figure>
+      <figure>
+        <video autoplay muted loop playsinline preload="metadata" width="640" height="480" poster="assets/videos/comparison/poisson.jpg" aria-label="Rotating reconstruction: Screened Poisson">
+          <source src="assets/videos/comparison/poisson.mp4" type="video/mp4">
+        </video>
+        <figcaption>Screened Poisson</figcaption>
+      </figure>
+      <figure>
+        <video autoplay muted loop playsinline preload="metadata" width="640" height="480" poster="assets/videos/comparison/poco.jpg" aria-label="Rotating reconstruction: POCO">
+          <source src="assets/videos/comparison/poco.mp4" type="video/mp4">
+        </video>
+        <figcaption>POCO</figcaption>
+      </figure>
     </div>
-  </div>
-</section>
+  </section>
 
-<!-- Abstract Section -->
-<section class="section">
-  <div class="container is-max-desktop">
-    <div class="columns is-centered has-text-centered">
-      <div class="column is-four-fifths">
-        <h2 class="title is-3">Abstract</h2>
-        <div class="content has-text-justified">
-          <p>Reconstructing complex structures from planar cross-sections is a challenging problem, with wide-reaching applications in medical imaging, manufacturing, and topography. Out-of-the-box point cloud reconstruction methods can often fail due to the data sparsity between slicing planes, while current bespoke methods struggle to reconstruct thin geometric structures and preserve topological continuity. This is important for medical applications where thin vessel structures are present in CT and MRI scans.</p>
-          <p>This paper introduces CrossSDF, a novel approach for extracting a 3D signed distance field from 2D signed distances generated from planar contours. Our approach makes the training of neural SDFs contour-aware by using losses designed for the case where geometry is known within 2D slices. Our results demonstrate a significant improvement over existing methods, effectively reconstructing thin structures and producing accurate 3D models without the interpolation artifacts or over-smoothing of prior approaches.</p>
-        </div>
-      </div>
+  <section id="results" class="broad">
+    <h2>Results</h2>
+    <p class="lead">CrossSDF has the lowest Chamfer distance on all six thin structures, for parallel slices and for
+      slices at mixed angles. The table shows parallel slices.</p>
+    <div class="table">
+      <table>
+        <caption>Chamfer distance to the ground truth &times;100 (lower is better). The number of slices is given in
+          parentheses. Source: Table 1 of the paper.</caption>
+        <thead>
+          <tr><th scope="col">Method</th><th scope="col">Alveolis (100)</th><th scope="col">Cerebral (75)</th><th scope="col">Coronaries (75)</th><th scope="col">Coro (75)</th><th scope="col">Heart (100)</th><th scope="col">Pulmonary (75)</th></tr>
+        </thead>
+        <tbody>
+          <tr class="ours"><th scope="row">CrossSDF (ours)</th><td>0.35</td><td>0.24</td><td>0.28</td><td>0.21</td><td>0.38</td><td>0.24</td></tr>
+          <tr><th scope="row">Screened Poisson</th><td>0.44</td><td>0.39</td><td>0.46</td><td>1.3</td><td>1.0</td><td>0.52</td></tr>
+          <tr><th scope="row">POCO</th><td>4.1</td><td>0.36</td><td>1.1</td><td>1.1</td><td>2.7</td><td>2.4</td></tr>
+          <tr><th scope="row">OReX</th><td>3.6</td><td>12</td><td>10</td><td>0.48</td><td>4.6</td><td>12</td></tr>
+          <tr><th scope="row">Neural-IMLS</th><td>13</td><td>14</td><td>19</td><td>9</td><td>19</td><td>15</td></tr>
+        </tbody>
+      </table>
     </div>
-  </div>
-</section>
+    <figure>
+      <img src="assets/images/thin_structures.jpg" width="1800" height="717" loading="lazy" alt="Heart and pulmonary vessels reconstructed by CrossSDF, OReX, Poisson, POCO and Neural-IMLS next to the ground truth">
+      <figcaption>Heart vessels from parallel slices (top) and pulmonary arteries from slices at mixed angles (bottom).
+        The input slices are drawn on the ground truth.</figcaption>
+    </figure>
+    <p class="note">On held-out slices of four real CT scans, CrossSDF also has the highest overlap with the
+      annotations (2D IoU of 0.63 to 0.88, Table 3 of the paper).</p>
+  </section>
 
-<!-- Method Overview Section -->
-<section class="section">
-  <div class="container is-max-desktop">
-    <div class="columns is-centered has-text-centered">
-      <div class="column is-four-fifths">
-        <h2 class="title is-3">Method Overview</h2>
-        <div>
-          <img src="./assets/images/method_overview.png" class="center">
-        </div>
-        <div class="content has-text-justified">
-          <p>Our approach integrates three key innovations: adaptive sampling focused on thin structures, a hybrid encoding combining hash-grid and Fourier features for detail preservation, and a novel symmetric difference loss that maintains topological consistency between slices. This comprehensive approach enables robust reconstruction of complex geometries while preserving fine structural details.</p>
-        </div>
-      </div>
+  <section id="training" class="split">
+    <video autoplay muted loop playsinline preload="metadata" width="720" height="720" poster="assets/videos/training.jpg" aria-label="The reconstruction of the armadillo during training">
+      <source src="assets/videos/training.mp4" type="video/mp4">
+    </video>
+    <div>
+      <h2>From a sphere to the shape</h2>
+      <p>The network starts as a sphere and approaches the surface as training proceeds. The black lines are the input
+        cross-sections.</p>
+      <p>Training takes from 20 minutes for simple shapes to 5 hours for the most complex vessels on an
+        NVIDIA RTX 4090.</p>
     </div>
-  </div>
-</section>
+  </section>
 
-<!-- Comparison of 3D Reconstruction of Synthetic Medical Structures Section -->
-<section class="section">
-  <div class="container is-max-desktop">
-    <h2 class="title is-3 has-text-centered">Comparison of 3D Reconstruction of Synthetic Medical Structures</h2>
-    <div class="video-slider">
-      <div class="video-container-wrapper">
-        <div class="video-container">
-          <div class="video-title-overlay">Ground Truth</div>
-          <video autoplay loop muted playsinline>
-            <source src="./assets/videos/alveolis_gt.mp4" type="video/mp4">
-          </video>
-        </div>
-        <div class="video-container">
-          <div class="video-title-overlay">CrossSDF(ours)</div>
-          <video autoplay loop muted playsinline>
-            <source src="./assets/videos/alveolis_us.mp4" type="video/mp4">
-          </video>
-        </div>
-        <div class="video-container">
-          <div class="video-title-overlay">OReX</div>
-          <video autoplay loop muted playsinline>
-            <source src="./assets/videos/alveolis_orex.mp4" type="video/mp4">
-          </video>
-        </div>
-        <div class="video-container">
-          <div class="video-title-overlay">Poisson</div>
-          <video autoplay loop muted playsinline>
-            <source src="./assets/videos/alveolis_poisson.mp4" type="video/mp4">
-          </video>
-        </div>
-        <div class="video-container">
-          <div class="video-title-overlay">POCO</div>
-          <video autoplay loop muted playsinline>
-            <source src="./assets/videos/alveolis_poco.mp4" type="video/mp4">
-          </video>
-        </div>
-      </div>
-      <div class="slider-controls">
-        <button class="slider-button prev"><i class="fas fa-chevron-left"></i></button>
-        <button class="slider-button next"><i class="fas fa-chevron-right"></i></button>
-      </div>
-      <div class="slider-dots"></div>
+  <section id="field" class="broad">
+    <h2>The learned distance field</h2>
+    <p class="lead">Lines of equal distance on a cut through three reconstructions.</p>
+    <div class="fields">
+      <figure><img src="assets/images/field_alveolis.jpg" loading="lazy" alt="Distance field around pulmonary vessels"><figcaption>Pulmonary vessels</figcaption></figure>
+      <figure><img src="assets/images/field_brain.jpg" loading="lazy" alt="Distance field around the inside of a brain"><figcaption>Inside of a brain</figcaption></figure>
+      <figure><img src="assets/images/field_coronaries.jpg" loading="lazy" alt="Distance field around coronary arteries"><figcaption>Coronary arteries</figcaption></figure>
     </div>
-  </div>
-</section>
+  </section>
 
-<!-- Training Progress Section -->
-<section class="section">
-  <div class="container is-max-desktop">
-    <div class="columns is-centered has-text-centered">
-      <div class="column is-four-fifths">
-        <h2 class="title is-3">CrossSDF Training Progress</h2>
-        <div>
-          <video autoplay loop muted playsinline class="training-video">
-            <source src="./assets/videos/armadillo.mp4" type="video/mp4">
-          </video>
-        </div>
-        <div class="content has-text-centered">
-          <p>
-            Visualization of CrossSDF's training on an example scene, showing convergence from sphere initialization to final reconstruction.
-          </p>
-        </div>
-      </div>
+  <section id="dataset" class="broad">
+    <h2>Dataset</h2>
+    <p class="lead">We provide 12 meshes to test reconstruction from cross-sections: six vessel structures from the
+      <a href="https://www.vascularmodel.org/">Vascular Model Repository</a> and six thicker shapes used by
+      <a href="https://arxiv.org/abs/2211.12886">OReX</a>.</p>
+    <img src="assets/images/dataset.jpg" width="1800" height="668" loading="lazy" alt="The twelve meshes of the dataset">
+    <p class="center"><a class="button" href="https://github.com/iamsalvatore/cross_sdf">Get the dataset on GitHub</a></p>
+  </section>
+
+  <section id="limitations">
+    <h2>Limitations</h2>
+    <p>CrossSDF cannot recover a shape accurately from very few slices. It is also trained separately for every shape,
+      which is slower than a model that predicts the surface directly.</p>
+  </section>
+
+  <section id="citation">
+    <h2>Citation</h2>
+    <div class="bibtex">
+      <button type="button" data-copy="bibtex" hidden>Copy</button>
+      <pre id="bibtex">@inproceedings{walker2025crosssdf,
+  title     = {{CrossSDF}: 3D Reconstruction of Thin Structures From Cross-Sections},
+  author    = {Walker, Thomas and Esposito, Salvatore and Rebain, Daniel and Vaxman, Amir
+               and Onken, Arno and Li, Changjian and Mac Aodha, Oisin},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2025}
+}</pre>
     </div>
-  </div>
-</section>
+  </section>
 
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-  // Only target the training videos
-  const trainingVideos = document.querySelectorAll('.training-video');
-  trainingVideos.forEach(video => {
-    video.playbackRate = 0.5;
-  });
-});
-</script>
+  <section id="acknowledgements">
+    <h2>Acknowledgements</h2>
+    <p>Salvatore Esposito was supported by the UKRI CDT in Biomedical AI. We thank the authors of the Vascular Model
+      Repository and OReX for sharing their meshes.</p>
+  </section>
+</main>
 
-<!-- Adaptive Sampling Section -->
-<section class="section">
-  <div class="container is-max-desktop">
-    <div class="columns is-centered has-text-centered">
-      <div class="column is-four-fifths">
-        <h3 class="title is-4">Qualitative Results on Thin Medical Structures</h3>
-        <div>
-          <img src="./assets/images/thin.png" class="center">
-        </div>
-        <div class="content has-text-justified">
-          <p>Reconstruction results on thin structures featuring the Heart (top row) and Pulmonary (bottom row) for various methods. Results are presented using both input-aligned and non-aligned planes, displayed on the ground truth meshes.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- SDF Isolines Section -->
-<section class="section">
-  <div class="container is-max-desktop">
-    <div class="columns is-centered has-text-centered">
-      <div class="column is-four-fifths">
-        <h3 class="title is-4">SDF Isolines from 3D Reconstruction</h3>
-        <div>
-          <!-- Reduced max-width to 60% and kept image centered -->
-          <img src="./assets/images/fig4_isolines.png" class="center" alt="SDF Isolines" style="max-width: 60%;">
-        </div>
-        <div class="content has-text-centered">
-          <p>
-            This figure displays the SDF isolines derived from 3D reconstruction results. 
-          </p>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- BibTeX Section -->
-<section class="section" id="BibTeX">
-  <div class="container is-max-desktop content">
-    <h2 class="title">BibTeX</h2>
-    <pre><code>@article{tomandsal2024_crosssdf,
-    title={CrossSDF: 3D Reconstruction of Thin Structures from Cross-Sections},
-    author={Walker, Thomas and Esposito, Salvatore and Rebain, Daniel and Vaxman, Amir and Onken, Arno and Li, Changjian and Mac Aodha, Oisin},
-    journal={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},
-    year={2025}
-}</code></pre>
-  </div>
-</section>
-
-<!-- JavaScript for Sliders -->
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-  const sliders = document.querySelectorAll('.video-slider');
-  sliders.forEach(slider => {
-    const wrapper = slider.querySelector('.video-container-wrapper');
-    const prev = slider.querySelector('.prev');
-    const next = slider.querySelector('.next');
-    const dotsContainer = slider.querySelector('.slider-dots');
-
-    let currentSlide = 0;
-    const totalSlides = wrapper.children.length;
-
-    // Create dots
-    for (let i = 0; i < totalSlides; i++) {
-      const dot = document.createElement('div');
-      dot.classList.add('dot');
-      if (i === 0) dot.classList.add('active');
-      dot.setAttribute('aria-label', `Go to slide ${i + 1}`);
-      dot.addEventListener('click', () => goToSlide(i));
-      dotsContainer.appendChild(dot);
-    }
-
-    function updateSlider() {
-      wrapper.style.transform = `translate3d(-${currentSlide * 20}%, 0, 0)`;
-      const dots = slider.querySelectorAll('.dot');
-      dots.forEach((dot, index) => {
-        dot.classList.toggle('active', index === currentSlide);
-      });
-    }
-
-    function goToSlide(index) {
-      if (index < 0 || index >= totalSlides) return;
-      currentSlide = index;
-      updateSlider();
-    }
-
-    // Add keyboard navigation
-    slider.setAttribute('tabindex', '0');
-    slider.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        goToSlide((currentSlide - 1 + totalSlides) % totalSlides);
-      } else if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        goToSlide((currentSlide + 1) % totalSlides);
-      }
-    });
-
-    // Button click handlers with a small debounce
-    let isTransitioning = false;
-    prev.addEventListener('click', () => {
-      if (isTransitioning) return;
-      isTransitioning = true;
-      goToSlide((currentSlide - 1 + totalSlides) % totalSlides);
-      setTimeout(() => { isTransitioning = false; }, 300);
-    });
-    next.addEventListener('click', () => {
-      if (isTransitioning) return;
-      isTransitioning = true;
-      goToSlide((currentSlide + 1) % totalSlides);
-      setTimeout(() => { isTransitioning = false; }, 300);
-    });
-    updateSlider();
-  });
-});
-</script>
+<footer>
+  <a href="https://arxiv.org/abs/2412.04120">arXiv</a>
+  <a href="https://github.com/iamsalvatore/cross_sdf">GitHub</a>
+  <a href="https://salvatoreesposito.com/">salvatoreesposito.com</a>
+</footer>
 
 </body>
 </html>

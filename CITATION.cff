@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this dataset, please cite it as below."
 type: dataset
-title: "CrossSDF Dataset: 3D Reconstruction of Thin Structures from Cross-Sections"
+title: "CrossSDF Dataset: 3D Reconstruction of Thin Structures From Cross-Sections"
 authors:
   - family-names: "Walker"
     given-names: "Thomas"
@@ -11,13 +11,12 @@ authors:
     given-names: "Salvatore"
     email: "salvatore.esp95@gmail.com"
     affiliation: "University of Edinburgh"
-    orcid: "https://orcid.org/0000-0000-0000-0000"
   - family-names: "Rebain"
     given-names: "Daniel"
-    affiliation: "University of Toronto"
+    affiliation: "University of British Columbia"
   - family-names: "Vaxman"
     given-names: "Amir"
-    affiliation: "Utrecht University"
+    affiliation: "University of Edinburgh"
   - family-names: "Onken"
     given-names: "Arno"
     affiliation: "University of Edinburgh"
@@ -30,12 +29,9 @@ authors:
 url: "https://github.com/iamsalvatore/cross_sdf"
 repository-code: "https://github.com/iamsalvatore/cross_sdf"
 abstract: >-
-  This dataset contains 18 high-quality 3D meshes organized into thin and thick
-  structures for evaluating 3D reconstruction methods. The thin structures dataset
-  features 6 complex tubular and branching geometries from medical vasculature,
-  while the thick structures dataset includes 6 solid objects. All meshes are
-  provided in STL format, normalized to [-1, 1] coordinates, and are suitable
-  for benchmarking cross-sectional reconstruction algorithms.
+  This dataset contains 12 meshes for evaluating 3D reconstruction from cross-sections:
+  six thin structures from medical vasculature and six thick structures. All meshes are
+  STL files, centred at the origin and scaled to fit into the cube from -1 to 1.
 keywords:
   - "3D reconstruction"
   - "cross-sections"
@@ -49,7 +45,7 @@ version: "1.0.0"
 date-released: "2025-01-01"
 preferred-citation:
   type: conference-paper
-  title: "CrossSDF: 3D Reconstruction of Thin Structures from Cross-Sections"
+  title: "CrossSDF: 3D Reconstruction of Thin Structures From Cross-Sections"
   authors:
     - family-names: "Walker"
       given-names: "Thomas"
